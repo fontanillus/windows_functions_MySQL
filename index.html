@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="author" content="Yolanda Fontanillas">
+  <title>MySQL — Window Functions (UF04)</title>
+  <link rel="stylesheet" href="./tailwind.css">
+  <link rel="stylesheet" href="./estilos.css">
+  <script src="./consultas.js" defer></script>
+</head>
+<body class="flex min-h-screen flex-col bg-slate-50 text-slate-900">
+  <header class="site-header">
+    <nav aria-label="Navegación principal" class="shell flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-4">
+      <a class="brand" href="./index.html">SQL <span>·</span> Curso SOC</a>
+      <ul class="flex flex-wrap items-center gap-x-4 gap-y-2 sm:gap-x-6">
+        <li><a href="#ejercicios">Ejercicios</a></li>
+      </ul>
+    </nav>
+  </header>
+  <main class="flex-1">
+    <section class="hero">
+      <div class="shell py-14 sm:py-20">
+        <p class="eyebrow">Curso SOC · Bases de Datos MySQL · UF04</p>
+        <h1 class="mt-4 text-4xl font-bold tracking-tight sm:text-6xl">MySQL — Window Functions</h1>
+        <p class="mt-5 max-w-xl text-lg">Ejercicio 14: 6 ejercicios resueltos sobre la base de datos jardineria6: funciones de ventana con OVER(), particiones con PARTITION BY, marcos ROWS y RANGE, acumulados, promedios móviles, sumas deslizantes y ranking con DENSE_RANK().</p>
+        <div class="mt-8">
+          <a class="download" href="./jardineria6.sql" download>Descargar jardineria6.sql</a>
+        </div>
+      </div>
+    </section>
+    <section class="shell py-10 sm:py-14" aria-labelledby="ejercicios">
+      <h2 id="ejercicios" class="text-2xl font-bold tracking-tight">Ejercicios</h2>
+      <p class="mt-2 mb-5 text-slate-600">Abre un enunciado para ver su solución.</p>
+      <p id="estado-copia" class="sr-only" role="status"></p>
+      <div class="grid gap-3">
+
+        <details class="exercise" id="ejercicio-1">
+          <summary>
+            <span class="exercise-number">1.</span>
+            <span>Promedio por partición sin colapsar filas (PARTITION BY).</span>
+          </summary>
+          <div class="exercise-notes">
+            <p><strong>Base de datos</strong> <code>jardineria6</code></p>
+            <p>Mostrar <code>id_transaccion</code>, <code>fk_cliente</code>, <code>fecha_pago</code> y <code>total</code> de la tabla <code>pago</code>, junto con una columna <code>promedio_cliente</code> que calcule el importe medio de pago de cada cliente, manteniendo todas las filas originales.</p>
+          </div>
+          <div class="exercise-body">
+            <div class="code-toolbar flex flex-wrap items-center justify-between gap-3">
+              <span>MySQL · PARTITION BY</span>
+              <button class="copy-button" type="button" aria-label="Copiar SQL del ejercicio 1" hidden>Copiar SQL</button>
+            </div>
+            <pre tabindex="0" aria-label="SQL del ejercicio 1"><code>SELECT
+    p.id_transaccion,
+    p.fk_cliente,
+    p.fecha_pago,
+    p.total,
+    AVG(p.total) OVER (
+        PARTITION BY p.fk_cliente
+    ) AS promedio_cliente
+FROM pago AS p;</code></pre>
+          </div>
+        </details>
+
+        <details class="exercise" id="ejercicio-2">
+          <summary>
+            <span class="exercise-number">2.</span>
+            <span>Acumulado secuencial usando ROWS.</span>
+          </summary>
+          <div class="exercise-notes">
+            <p><strong>Base de datos</strong> <code>jardineria6</code></p>
+            <p>Mostrar <code>id_transaccion</code>, <code>fk_cliente</code>, <code>fecha_pago</code> y <code>total</code> de la tabla <code>pago</code>, junto con una columna <code>acumulado_rows</code> que calcule el total acumulado de pagos por cliente.</p>
+            <ul>
+              <li>Ordenar cada partición por <code>fecha_pago</code> e <code>id_transaccion</code>.</li>
+              <li>Utilizar un marco ROWS desde el inicio de la partición hasta la fila actual.</li>
+            </ul>
+          </div>
+          <div class="exercise-body">
+            <div class="code-toolbar flex flex-wrap items-center justify-between gap-3">
+              <span>MySQL · Marco ROWS</span>
+              <button class="copy-button" type="button" aria-label="Copiar SQL del ejercicio 2" hidden>Copiar SQL</button>
+            </div>
+            <pre tabindex="0" aria-label="SQL del ejercicio 2"><code>SELECT
+    p.id_transaccion,
+    p.fk_cliente,
+    p.fecha_pago,
+    p.total,
+    SUM(p.total) OVER (
+        PARTITION BY p.fk_cliente
+        ORDER BY p.fecha_pago, p.id_transaccion
+        ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+    ) AS acumulado_rows
+FROM pago AS p;</code></pre>
+          </div>
+        </details>
+
+        <details class="exercise" id="ejercicio-3">
+          <summary>
+            <span class="exercise-number">3.</span>
+            <span>Efecto de RANGE ante empates en el orden.</span>
+          </summary>
+          <div class="exercise-notes">
+            <p><strong>Base de datos</strong> <code>jardineria6</code></p>
+            <p>Calcular el mismo acumulado por cliente del ejercicio anterior, con una columna llamada <code>acumulado_range</code>.</p>
+            <ul>
+              <li>Ordenar cada partición únicamente por <code>fecha_pago</code>.</li>
+              <li>Utilizar un marco lógico RANGE desde el inicio de la partición hasta la fila actual.</li>
+              <li>Observar qué ocurre cuando un cliente realiza varios pagos en la misma fecha y explicar la diferencia respecto al ejercicio 2.</li>
+            </ul>
+          </div>
+          <div class="exercise-body">
+            <div class="code-toolbar flex flex-wrap items-center justify-between gap-3">
+              <span>MySQL · Marco RANGE</span>
+              <button class="copy-button" type="button" aria-label="Copiar SQL del ejercicio 3" hidden>Copiar SQL</button>
+            </div>
+            <pre tabindex="0" aria-label="SQL del ejercicio 3"><code>SELECT
+    p.id_transaccion,
+    p.fk_cliente,
+    p.fecha_pago,
+    p.total,
+    SUM(p.total) OVER (
+        PARTITION BY p.fk_cliente
+        ORDER BY p.fecha_pago
+        RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+    ) AS acumulado_range
+FROM pago AS p;</code></pre>
+          </div>
+          <div class="exercise-notes">
+            <p><strong>Conclusión:</strong> ROWS trabaja con posiciones físicas, acumulando fila por fila. RANGE trabaja con valores lógicos, incluyendo todos los empates del ORDER BY.</p>
+            <p>En el caso del cliente 4, los cinco pagos tienen la misma fecha, por lo que RANGE los acumula conjuntamente. Con ROWS obtenemos un acumulado progresivo, mientras que con RANGE las cinco filas muestran 81849.00.</p>
+          </div>
+        </details>
+
+        <details class="exercise" id="ejercicio-4">
+          <summary>
+            <span class="exercise-number">4.</span>
+            <span>Promedio móvil global con ROWS.</span>
+          </summary>
+          <div class="exercise-notes">
+            <p><strong>Base de datos</strong> <code>jardineria6</code></p>
+            <p>Mostrar <code>id_transaccion</code>, <code>fk_cliente</code>, <code>fecha_pago</code> y <code>total</code> de la tabla <code>pago</code>, junto con una columna <code>promedio_movil_3</code>.</p>
+            <ul>
+              <li>Calcular el promedio móvil global del importe (<code>total</code>), considerando la fila actual y las dos filas anteriores.</li>
+              <li>Ordenar por <code>fecha_pago</code> e <code>id_transaccion</code>.</li>
+              <li>Ordenar también el resultado final por esos mismos campos.</li>
+            </ul>
+          </div>
+          <div class="exercise-body">
+            <div class="code-toolbar flex flex-wrap items-center justify-between gap-3">
+              <span>MySQL · Promedio móvil</span>
+              <button class="copy-button" type="button" aria-label="Copiar SQL del ejercicio 4" hidden>Copiar SQL</button>
+            </div>
+            <pre tabindex="0" aria-label="SQL del ejercicio 4"><code>SELECT
+    p.id_transaccion,
+    p.fk_cliente,
+    p.fecha_pago,
+    p.total,
+    AVG(p.total) OVER (
+        ORDER BY p.fecha_pago, p.id_transaccion
+        ROWS BETWEEN 2 PRECEDING AND CURRENT ROW
+    ) AS promedio_movil_3
+FROM pago AS p
+ORDER BY p.fecha_pago, p.id_transaccion;</code></pre>
+          </div>
+        </details>
+
+        <details class="exercise" id="ejercicio-5">
+          <summary>
+            <span class="exercise-number">5.</span>
+            <span>Suma deslizante por grupo (N PRECEDING).</span>
+          </summary>
+          <div class="exercise-notes">
+            <p><strong>Base de datos</strong> <code>jardineria6</code></p>
+            <p><strong>Ejercicio 5/1</strong> Crear una vista denominada <code>view_producto_gama</code> que muestre todos los productos de la tabla <code>producto</code> junto con el nombre de su gama.</p>
+          </div>
+          <div class="exercise-body">
+            <div class="code-toolbar flex flex-wrap items-center justify-between gap-3">
+              <span>MySQL · Creación de la vista</span>
+              <button class="copy-button" type="button" aria-label="Copiar SQL del ejercicio 5/1" hidden>Copiar SQL</button>
+            </div>
+            <pre tabindex="0" aria-label="SQL del ejercicio 5/1"><code>CREATE OR REPLACE VIEW view_producto_gama AS
+SELECT
+    p.pk_producto,
+    p.nombre,
+    p.fk_gama,
+    g.gama,
+    p.precio_venta
+FROM producto AS p
+INNER JOIN gama_producto AS g
+    ON p.fk_gama = g.pk_gama;</code></pre>
+          </div>
+          <div class="exercise-notes">
+            <p><strong>Ejercicio 5/2</strong> Mostrar <code>pk_producto</code>, <code>nombre</code>, <code>gama</code>, <code>precio_venta</code> y una columna denominada <code>suma_3_gama</code>.</p>
+            <ul>
+              <li>Calcular la suma del <code>precio_venta</code> de la fila actual y de las dos filas anteriores dentro de su misma gama.</li>
+              <li>Ordenar de menor a mayor por <code>precio_venta</code>, desempatando por <code>pk_producto</code>.</li>
+            </ul>
+          </div>
+          <div class="exercise-body">
+            <div class="code-toolbar flex flex-wrap items-center justify-between gap-3">
+              <span>MySQL · Suma deslizante (2 PRECEDING)</span>
+              <button class="copy-button" type="button" aria-label="Copiar SQL del ejercicio 5/2" hidden>Copiar SQL</button>
+            </div>
+            <pre tabindex="0" aria-label="SQL del ejercicio 5/2"><code>SELECT
+    v.pk_producto,
+    v.nombre,
+    v.gama,
+    v.precio_venta,
+    SUM(v.precio_venta) OVER (
+        PARTITION BY v.gama
+        ORDER BY v.precio_venta, v.pk_producto
+        ROWS BETWEEN 2 PRECEDING AND CURRENT ROW
+    ) AS suma_3_gama
+FROM view_producto_gama AS v;</code></pre>
+          </div>
+        </details>
+
+        <details class="exercise" id="ejercicio-6">
+          <summary>
+            <span class="exercise-number">6.</span>
+            <span>Ranking dentro de una partición (DENSE_RANK).</span>
+          </summary>
+          <div class="exercise-notes">
+            <p><strong>Base de datos</strong> <code>jardineria6</code></p>
+            <p>Utilizar la vista <code>view_producto_gama</code> del ejercicio anterior. Mostrar <code>pk_producto</code>, <code>nombre</code>, <code>gama</code>, <code>precio_venta</code> y una columna denominada <code>ranking_precio_gama</code>.</p>
+            <ul>
+              <li>Asignar una posición de ranking sin saltos en caso de empate dentro de cada gama.</li>
+              <li>Ordenar los productos de mayor a menor <code>precio_venta</code>.</li>
+            </ul>
+          </div>
+          <div class="exercise-body">
+            <div class="code-toolbar flex flex-wrap items-center justify-between gap-3">
+              <span>MySQL · DENSE_RANK()</span>
+              <button class="copy-button" type="button" aria-label="Copiar SQL del ejercicio 6" hidden>Copiar SQL</button>
+            </div>
+            <pre tabindex="0" aria-label="SQL del ejercicio 6"><code>SELECT
+    v.pk_producto,
+    v.nombre,
+    v.gama,
+    v.precio_venta,
+    DENSE_RANK() OVER (
+        PARTITION BY v.gama
+        ORDER BY v.precio_venta DESC
+    ) AS ranking_precio_gama
+FROM view_producto_gama AS v;</code></pre>
+          </div>
+        </details>
+
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <div class="shell flex flex-wrap justify-between gap-x-8 gap-y-2 py-6">
+      <p>Curso SOC · Bases de Datos MySQL</p>
+      <p>Yolanda Fontanillas</p>
+    </div>
+  </footer>
+</body>
+</html>
